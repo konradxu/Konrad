@@ -287,11 +287,33 @@
     border: 1px solid var(--line-2);
     font-weight: 500;
   }
+  input.fach-name-input {
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    border-bottom: 1px dashed var(--line-2);
+    padding: 2px 0;
+    width: 220px;
+    max-width: 100%;
+    border-radius: 0;
+  }
+  input.fach-name-input:focus {
+    outline: none;
+    border-bottom-color: var(--burgundy);
+  }
+  input.fach-name-input::placeholder { color: var(--ink-mute); font-style: italic; }
+  .btn-xs.del-custom { color: var(--ink-mute); padding: 2px 8px; font-size: 14px; letter-spacing: 0; }
+  .btn-xs.del-custom:hover { color: var(--burgundy); border-color: var(--burgundy); }
+  tr.add-fach-row td { background: transparent; }
 
   /* INPUTS */
   input[type="number"] {
-    width: 58px;
-    padding: 8px 4px;
+    width: 72px;
+    min-width: 56px;
+    padding: 8px 8px;
     text-align: center;
     background: var(--panel);
     color: var(--ink);
@@ -498,21 +520,21 @@
   .detail-rows { display: flex; flex-direction: column; gap: 8px; }
   .detail-row-item {
     display: grid;
-    grid-template-columns: 1fr 46px 36px 20px;
+    grid-template-columns: 1fr 64px 48px 24px;
     gap: 6px;
     align-items: center;
     font-size: 13px;
   }
   .detail-row-item select, .detail-row-item input {
-    padding: 5px 6px;
-    font-size: 12px;
+    padding: 6px 8px;
+    font-size: 13px;
     background: var(--panel);
     color: var(--ink);
     border: 1px solid var(--line-2);
     border-radius: 2px;
     width: 100%;
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
   }
   .detail-row-item input { text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; }
   .detail-row-item .del-btn {
@@ -1084,8 +1106,9 @@ const FIXED_SUBJECTS = [
   { key: 'de',  name: 'Deutsch',  isAP: true, apIdx: 0, einbr: [1,2,3] },
   { key: 'en',  name: 'Englisch', isAP: true, apIdx: 1, einbr: [1,2,3] },
   { key: 'g',   name: 'Geschichte',  isAP: false, einbr: [0,1] },
-  { key: 'sk',  name: 'Sozialkunde', isAP: false, einbr: [2,3] },
+  { key: 'sk',  name: 'Politik und Gesellschaft', isAP: false, einbr: [2,3] },
   { key: 'm',   name: 'Mathematik',  isAP: true, apIdx: 2, einbr: [1,2,3] },
+  { key: 'nw',  name: 'Naturwissenschaften', isAP: false, einbr: [0,1,2,3] },
   // profile subjects filled dynamically
 ];
 
@@ -1221,7 +1244,45 @@ function buildSubjects() {
       hjl: prev && prev.hjl ? prev.hjl.map(migrateCell) : emptyHJL(),
     };
   }
+  // Preserve custom subjects across AR changes
+  for (const key of Object.keys(state.subjects)) {
+    const s = state.subjects[key];
+    if (s && s.custom) {
+      newMap[key] = {
+        ...s,
+        hjl: Array.isArray(s.hjl) ? s.hjl.map(migrateCell) : emptyHJL(),
+        belegt: s.belegt !== undefined ? s.belegt : true,
+      };
+    }
+  }
   state.subjects = newMap;
+}
+
+function onAddCustomSubject() {
+  state.customCounter = (state.customCounter || 0) + 1;
+  const key = `custom_${state.customCounter}`;
+  state.subjects[key] = {
+    key, name: '', isAP: false, custom: true, einbr: [0,1,2,3],
+    belegt: true, hjl: emptyHJL(),
+  };
+  save();
+  render();
+}
+function onDeleteCustomSubject(e) {
+  const key = e.target.closest('[data-del-custom]').dataset.delCustom;
+  const name = state.subjects[key]?.name || 'dieses Fach';
+  if (!confirm(`„${name}" wirklich löschen?`)) return;
+  delete state.subjects[key];
+  if (state.openDetails === key) state.openDetails = null;
+  save();
+  render();
+}
+function onCustomNameInput(e) {
+  const key = e.target.dataset.customNameKey;
+  if (!state.subjects[key]) return;
+  state.subjects[key].name = e.target.value;
+  save();
+  // no full render — keep focus in name input
 }
 
 // ---- Helpers ----
@@ -1526,10 +1587,17 @@ function renderFachTable(res) {
     const belegtOff = subj.belegt === false ? 'belegt-off' : '';
     const detailsOpen = state.openDetails === key;
 
+    const nameHTML = subj.custom
+      ? `<input type="text" class="fach-name-input" data-custom-name-key="${key}" value="${(subj.name || '').replace(/"/g,'&quot;')}" placeholder="Fachname …" />`
+      : `${subj.name} ${tag}`;
+    const delBtn = subj.custom
+      ? `<button class="btn-xs del-custom" data-del-custom="${key}" title="Fach löschen">×</button>`
+      : '';
+
     tbody.insertAdjacentHTML('beforeend', `
       <tr class="${belegtOff}">
         <td>
-          <div class="fach-name">${subj.name} ${tag}</div>
+          <div class="fach-name">${nameHTML}</div>
           <div class="row-tools" style="margin-top:4px;">
             <label class="belegt-label" title="Fach nicht belegt → wird aus Berechnung ausgenommen">
               <input type="checkbox" class="belegt-check" data-fach="${key}" data-part="belegt" ${subj.belegt === false ? '' : 'checked'} />
@@ -1538,6 +1606,7 @@ function renderFachTable(res) {
             <button class="btn-xs ${detailsOpen ? 'active' : ''}" data-details-toggle="${key}" title="Einzelnoten (SA, KA, mdl.) eintragen">
               ✎ Details ${detailsOpen ? '▴' : '▾'}
             </button>
+            ${delBtn}
           </div>
         </td>
         ${makeHJLCell(key, 0, einbr)}
@@ -1553,6 +1622,18 @@ function renderFachTable(res) {
       tbody.insertAdjacentHTML('beforeend', renderDetailRow(key));
     }
   }
+
+  // "+ eigenes Fach hinzufügen" row
+  tbody.insertAdjacentHTML('beforeend', `
+    <tr class="add-fach-row">
+      <td colspan="7" style="padding:14px 12px;">
+        <button class="btn-xs" id="btn-add-custom" style="width:auto;">+ eigenes Fach hinzufügen</button>
+        <span style="margin-left:12px;font-size:12px;color:var(--ink-mute);font-style:italic;font-family:var(--serif);">
+          für alles was oben fehlt — z.B. Spanisch als Pflichtfach, Seminar, Projektkurs
+        </span>
+      </td>
+    </tr>
+  `);
 
   // Sport row (separate — only 12/1, 12/2) — supports details too
   const spCell1 = state.sport.h1, spCell2 = state.sport.h2;
@@ -1614,6 +1695,13 @@ function renderFachTable(res) {
   tbody.querySelectorAll('[data-add-grade]').forEach(btn => btn.addEventListener('click', onAddGrade));
   tbody.querySelectorAll('[data-del-grade]').forEach(btn => btn.addEventListener('click', onDelGrade));
   tbody.querySelectorAll('[data-clear-details]').forEach(btn => btn.addEventListener('click', onClearDetails));
+  tbody.querySelectorAll('[data-custom-name-key]').forEach(inp => {
+    inp.addEventListener('input', onCustomNameInput);
+    inp.addEventListener('keydown', onEnterKey);
+  });
+  tbody.querySelectorAll('[data-del-custom]').forEach(btn => btn.addEventListener('click', onDeleteCustomSubject));
+  const addBtn = document.getElementById('btn-add-custom');
+  if (addBtn) addBtn.addEventListener('click', onAddCustomSubject);
 }
 
 function onFachInput(e) {
