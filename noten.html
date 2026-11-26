@@ -815,7 +815,7 @@
 
 <!-- MAIN SUBJECTS -->
 <section>
-  <h2>Fächer <span class="hint">0–15 Punkte direkt eintragen oder <strong>Details</strong> öffnen für Kurzarbeit (×2) und Mündlich (×1) pro Halbjahr · grau = nicht einbringbar · „belegt" abhaken, wenn nicht genommen</span></h2>
+  <h2>Fächer <span class="hint">11er-Jahr: fertige HJL direkt in die Zelle · 12er-Jahr: <strong>Details</strong> öffnen für Kurzarbeit (×2) + Mündlich (×1) · grau = nicht einbringbar · „belegt" abhaken, wenn nicht genommen</span></h2>
   <div class="tbl-scroll">
     <table class="tbl" id="tbl-fach">
       <thead>
@@ -1278,7 +1278,16 @@ function cellValue(cell) {
   if (dv !== null) return dv;
   return num(cell.direct);
 }
-function cellHasDetails(cell) { return !!(cell && cell.details && cell.details.length > 0); }
+// "hasDetails" only when at least one Einzelnote hat gültige Punkte — leere,
+// pre-populate Platzhalter blockieren die Direkteingabe nicht.
+function cellHasDetails(cell) {
+  if (!cell || !cell.details || !cell.details.length) return false;
+  return cell.details.some(d => {
+    if (d.points === '' || d.points === null || d.points === undefined) return false;
+    const p = Number(d.points);
+    return !isNaN(p) && p >= 0 && p <= 15;
+  });
+}
 
 // Per subject: compute entered HJLs; return [{slot, val}]
 function subjectEntered(subj) {
@@ -1642,25 +1651,27 @@ function onDetailsToggle(e) {
   render();
 }
 
-// On opening Details for a fach, pre-fill each empty einbringbare HJL
-// with 1× Kurzarbeit (weight 2) + 1× Mündlich (weight 1) ready to type.
+// Beim Öffnen des Details-Panels pre-fill NUR die Slots des aktuellen
+// Schuljahres (12/1 = slot 2, 12/2 = slot 3) mit 1× Kurzarbeit (×2)
+// + 1× Mündlich (×1). 11/1 + 11/2 bleiben leer, damit man die bereits
+// bekannte Jahresnote direkt in die Hauptzelle eintragen kann.
 function prePopulateDetails(key) {
-  const isSport = key === 'sport';
-  const cells = [];
-  if (isSport) {
-    cells.push(state.sport.h1, state.sport.h2);
-  } else {
-    const subj = state.subjects[key];
-    if (!subj) return;
-    const einbr = subj.einbr || [0,1,2,3];
-    einbr.forEach(slot => cells.push(subj.hjl[slot]));
+  const seed = (cell) => {
+    if (!cell || cell.details.length > 0 || cell.direct) return;
+    cell.details.push({ type: 'KA', points: '', weight: 2 });
+    cell.details.push({ type: 'MD', points: '', weight: 1 });
+  };
+  if (key === 'sport') {
+    seed(state.sport.h1);
+    seed(state.sport.h2);
+    return;
   }
-  cells.forEach(cell => {
-    if (!cell) return;
-    if (cell.details.length === 0 && !cell.direct) {
-      cell.details.push({ type: 'KA', points: '', weight: 2 });
-      cell.details.push({ type: 'MD', points: '', weight: 1 });
-    }
+  const subj = state.subjects[key];
+  if (!subj) return;
+  const einbr = subj.einbr || [0,1,2,3];
+  einbr.forEach(slot => {
+    if (slot !== 2 && slot !== 3) return; // 11/1 und 11/2 nie seeden
+    seed(subj.hjl[slot]);
   });
 }
 
