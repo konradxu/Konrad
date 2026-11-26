@@ -1,0 +1,2258 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FOS 12 Notenrechner — Ziel 2,5</title>
+<meta name="description" content="Notenrechner für die Fachabiturprüfung FOS 12 mit Streichvorschlag und klarer Zielanalyse auf Ø 2,5." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&display=swap">
+<style>
+  /* ============================================================
+   * EHL-inspired visual system
+   * Warm ivory ground · deep navy ink · burgundy & gold accents
+   * Playfair Display for editorial numerals, Inter for the rest
+   * ============================================================ */
+  :root {
+    color-scheme: light;
+    --bg: #FBF7F0;
+    --panel: #FFFFFF;
+    --panel-2: #F5EFE4;
+    --panel-sunk: #F0E9DB;
+    --line: #E8E2D5;
+    --line-2: #D5CFC2;
+    --ink: #1A2238;
+    --ink-dim: #4E5566;
+    --ink-mute: #8A9099;
+    --navy: #0A2342;
+    --burgundy: #8B2635;
+    --burgundy-dim: #6B1C28;
+    --gold: #B08A3E;
+    --gold-dim: #8A6B2F;
+    --gold-soft: #E8D9B5;
+    --ok: #2E7D32;
+    --warn: #B08A3E;
+    --bad: #8B2635;
+    --kept: rgba(46, 125, 50, 0.07);
+    --drop: rgba(139, 38, 53, 0.08);
+
+    --serif: 'Playfair Display', 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    font-weight: 400;
+  }
+  a { color: var(--burgundy); text-decoration: none; border-bottom: 1px solid rgba(139,38,53,0.3); }
+  a:hover { border-bottom-color: var(--burgundy); }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 48px 40px 96px; }
+  @media (max-width: 760px) { .wrap { padding: 28px 20px 72px; } }
+
+  /* HEADER */
+  header.top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 32px;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--line-2);
+  }
+  header.top h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(32px, 5vw, 52px);
+    letter-spacing: -0.01em;
+    font-weight: 400;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+  header.top h1 .sub {
+    display: block;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--burgundy);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  header.top .actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 32px; }
+  button, select {
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    padding: 9px 18px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  button:hover, select:hover { border-color: var(--ink-dim); color: var(--ink); }
+  button.ghost { background: transparent; }
+  button.danger {
+    color: var(--burgundy);
+    border-color: rgba(139,38,53,0.3);
+  }
+  button.danger:hover { background: rgba(139,38,53,0.05); border-color: var(--burgundy); }
+
+  /* HERO / RESULT PANEL */
+  .hero {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--burgundy);
+    padding: 44px 44px 36px;
+    margin-bottom: 48px;
+    position: relative;
+  }
+  @media (max-width: 760px) { .hero { padding: 28px 24px 24px; } }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  @media (max-width: 760px) { .hero-grid { grid-template-columns: 1fr; gap: 28px; } }
+  .stat .label {
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+  .stat .value {
+    font-family: var(--serif);
+    font-size: clamp(42px, 6.5vw, 72px);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    color: var(--ink);
+  }
+  .stat .value.gold { color: var(--burgundy); }
+  .stat .value.ok { color: var(--ok); }
+  .stat .value.bad { color: var(--burgundy); }
+  .stat .caption {
+    font-size: 13px;
+    color: var(--ink-dim);
+    margin-top: 10px;
+    font-style: italic;
+    font-family: var(--serif);
+    font-weight: 400;
+  }
+
+  .progress-wrap {
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink-mute);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .progress {
+    position: relative;
+    height: 2px;
+    background: var(--line-2);
+    overflow: visible;
+  }
+  .progress .bar {
+    height: 100%;
+    background: var(--burgundy);
+    transition: width 0.6s ease;
+  }
+  .progress .marker {
+    position: absolute;
+    top: -8px;
+    width: 1px;
+    height: 18px;
+    background: var(--ink);
+    transform: translateX(-0.5px);
+  }
+  .progress .marker::after {
+    content: attr(data-label);
+    position: absolute;
+    top: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    white-space: nowrap;
+    font-family: var(--serif);
+    font-style: italic;
+  }
+
+  /* SECTIONS */
+  section { margin-bottom: 48px; }
+  section h2 {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+    margin: 0 0 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  section h2 .hint {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-mute);
+    font-style: normal;
+    letter-spacing: 0;
+    text-transform: none;
+    max-width: 60%;
+    text-align: right;
+  }
+  @media (max-width: 640px) { section h2 .hint { max-width: 100%; text-align: left; } }
+
+  /* TABLES */
+  .tbl {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+  }
+  .tbl th, .tbl td {
+    padding: 14px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .tbl th {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 600;
+    background: transparent;
+    border-bottom: 1px solid var(--line-2);
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .tbl th.num, .tbl td.num { text-align: center; font-variant-numeric: tabular-nums lining-nums; }
+  .tbl th.sm, .tbl td.sm { width: 1%; white-space: nowrap; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr.sub td { background: var(--panel-sunk); }
+  .tbl tr.ap-row td { background: rgba(176,138,62,0.05); }
+
+  .fach-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .fach-name .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    background: var(--burgundy);
+    color: #fff;
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .fach-name .tag.plain {
+    background: transparent;
+    color: var(--ink-mute);
+    border: 1px solid var(--line-2);
+    font-weight: 500;
+  }
+
+  /* INPUTS */
+  input[type="number"] {
+    width: 58px;
+    padding: 8px 4px;
+    text-align: center;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line-2);
+    border-radius: 2px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums lining-nums;
+    -moz-appearance: textfield;
+    transition: border-color 0.15s;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--burgundy);
+    background: #fff;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line-2);
+    border-radius: 2px;
+    font: inherit;
+    font-size: 14px;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--burgundy); }
+  input.struck { opacity: 0.4; text-decoration: line-through; }
+  input:disabled { cursor: default; opacity: 0.88; background: var(--panel-sunk); }
+  td.hjl { position: relative; }
+  td.hjl.struck { background: var(--drop); }
+  td.hjl.struck::after {
+    content: 'gestrichen';
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--burgundy);
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  td.hjl.has-details input {
+    border-color: var(--burgundy);
+    color: var(--burgundy);
+    font-weight: 600;
+    background: var(--panel);
+  }
+  td.hjl.has-details::before {
+    content: '•';
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    color: var(--burgundy);
+    font-size: 14px;
+    line-height: 1;
+  }
+  td.hjl.noteinbr input {
+    opacity: 0.4;
+    border-color: var(--line);
+    color: var(--ink-mute);
+  }
+  td.hjl.noteinbr { position: relative; }
+  td.hjl.noteinbr::after {
+    content: 'n. einbr.';
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  tr.belegt-off { opacity: 0.4; }
+  tr.belegt-off input { pointer-events: none; }
+
+  .row-tools { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+  .btn-xs {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 2px;
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--ink-mute);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .btn-xs:hover { color: var(--burgundy); border-color: var(--burgundy); }
+  .btn-xs.active {
+    color: #fff;
+    border-color: var(--burgundy);
+    background: var(--burgundy);
+  }
+
+  .belegt-check { cursor: pointer; accent-color: var(--burgundy); }
+  .belegt-label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+  }
+
+  .mean-cell {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--ink);
+    font-variant-numeric: lining-nums;
+    font-size: 18px;
+  }
+  .mean-cell .zeugnis {
+    display: block;
+    font-family: var(--sans);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  /* DETAIL PANEL */
+  tr.detail-row { background: var(--panel-sunk); }
+  tr.detail-row td {
+    padding: 24px 28px;
+    border-top: 2px solid var(--burgundy);
+    border-bottom: 2px solid var(--burgundy);
+    background: var(--panel-sunk);
+  }
+  .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .detail-head .title {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .detail-head .legend {
+    font-size: 12px;
+    color: var(--ink-dim);
+    font-style: italic;
+    font-family: var(--serif);
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+  }
+  @media (max-width: 860px) { .detail-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 500px) { .detail-grid { grid-template-columns: 1fr; } }
+
+  .detail-col {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 16px 16px 14px;
+  }
+  .detail-col.noteinbr { opacity: 0.55; }
+  .detail-col-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .detail-col-head .hj {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .detail-col-head .mini {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--burgundy);
+    font-weight: 500;
+  }
+  .detail-rows { display: flex; flex-direction: column; gap: 8px; }
+  .detail-row-item {
+    display: grid;
+    grid-template-columns: 1fr 46px 36px 20px;
+    gap: 6px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .detail-row-item select, .detail-row-item input {
+    padding: 5px 6px;
+    font-size: 12px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line-2);
+    border-radius: 2px;
+    width: 100%;
+    font: inherit;
+    font-size: 12px;
+  }
+  .detail-row-item input { text-align: center; font-variant-numeric: tabular-nums; font-weight: 500; }
+  .detail-row-item .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--ink-mute);
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .detail-row-item .del-btn:hover { color: var(--burgundy); }
+  .detail-col .add-grade {
+    margin-top: 10px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--burgundy);
+    background: transparent;
+    border: 1px dashed var(--line-2);
+    border-radius: 2px;
+    padding: 7px;
+    width: 100%;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .detail-col .add-grade:hover { background: rgba(139,38,53,0.04); border-color: var(--burgundy); }
+  .detail-col .computed {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+    color: var(--ink-dim);
+  }
+  .detail-col .computed strong {
+    font-family: var(--serif);
+    color: var(--burgundy);
+    font-variant-numeric: lining-nums;
+    font-size: 22px;
+    font-weight: 500;
+  }
+  .detail-col .clear-link {
+    display: block;
+    margin-top: 8px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+    font-weight: 500;
+  }
+  .detail-col .clear-link:hover { color: var(--burgundy); }
+
+  /* 2-COL LAYOUT */
+  .cols-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+  @media (max-width: 860px) { .cols-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 28px 28px 24px;
+  }
+  .card h3 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  /* IMPROVEMENT ANALYSIS */
+  .lever-list { list-style: none; margin: 0; padding: 0; }
+  .lever-list li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    align-items: center;
+  }
+  .lever-list li:last-child { border-bottom: none; }
+  .lever-list .where { color: var(--ink); font-weight: 500; }
+  .lever-list .where .meta {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-mute);
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .lever-list .delta {
+    font-family: var(--serif);
+    color: var(--burgundy);
+    font-variant-numeric: lining-nums;
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .lever-list .bar { width: 100px; height: 1px; background: var(--line-2); overflow: hidden; }
+  .lever-list .bar > div { height: 100%; background: var(--burgundy); }
+
+  .alert {
+    padding: 14px 20px;
+    border-radius: 2px;
+    font-size: 14px;
+    margin-bottom: 16px;
+    border-left: 3px solid transparent;
+    font-family: var(--serif);
+    font-style: italic;
+    background: var(--panel);
+  }
+  .alert.ok { border-left-color: var(--ok); color: #1e5420; background: rgba(46,125,50,0.05); }
+  .alert.warn { border-left-color: var(--gold); color: #6d5424; background: rgba(176,138,62,0.05); }
+  .alert.bad { border-left-color: var(--burgundy); color: var(--burgundy); background: rgba(139,38,53,0.05); }
+
+  /* BREAKDOWN */
+  .breakdown {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .breakdown .label { color: var(--ink-dim); }
+  .breakdown .count {
+    color: var(--ink-mute);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .breakdown .points {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-weight: 500;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .breakdown .row { display: contents; }
+  .breakdown .row > * { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .breakdown .row.total > * {
+    border-bottom: none;
+    padding-top: 18px;
+    font-weight: 500;
+    font-size: 17px;
+  }
+  .breakdown .row.total .label { color: var(--burgundy); font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; font-weight: 600; }
+  .breakdown .row.total .points { color: var(--burgundy); font-size: 22px; }
+
+  /* FORMULA FOOTER */
+  .formula-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 28px 32px;
+    font-size: 14px;
+    color: var(--ink-dim);
+  }
+  .formula-card code {
+    background: var(--panel-sunk);
+    padding: 3px 8px;
+    border-radius: 2px;
+    font-family: 'SF Mono', Menlo, Consolas, monospace;
+    color: var(--burgundy);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .formula-card h3 {
+    color: var(--ink);
+    margin-top: 0;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .formula-card ul { padding-left: 22px; margin: 10px 0; }
+  .formula-card li { margin: 6px 0; }
+  .formula-card p { margin: 10px 0; }
+
+  /* CONFIG BAR */
+  .config-bar {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 16px 24px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    margin-bottom: 36px;
+    font-size: 14px;
+  }
+  .config-bar label {
+    color: var(--ink-mute);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .config-bar select {
+    padding: 7px 14px;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+
+  .tbl-scroll { overflow-x: auto; }
+
+  footer.foot {
+    margin-top: 72px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line-2);
+    text-align: center;
+    color: var(--ink-mute);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>
+    <span class="sub">FOS 12 · Streichvorschlag &amp; Zielanalyse</span>
+    Notenrechner
+  </h1>
+  <div class="actions">
+    <button id="btn-save" class="ghost">Speichern</button>
+    <button id="btn-reset" class="danger">Zurücksetzen</button>
+  </div>
+</header>
+
+<!-- HERO: Current result + target -->
+<div class="hero">
+  <div class="hero-grid">
+    <div class="stat">
+      <div class="label">Durchschnitt (aktuell)</div>
+      <div class="value gold" id="stat-s">—</div>
+      <div class="caption" id="stat-s-caption">Noch keine Noten eingetragen</div>
+    </div>
+    <div class="stat">
+      <div class="label">Punktesumme E</div>
+      <div class="value" id="stat-e">0</div>
+      <div class="caption">von max. 600 Punkten</div>
+    </div>
+    <div class="stat">
+      <div class="label">Bis Ø 2,5 fehlen</div>
+      <div class="value" id="stat-gap">380</div>
+      <div class="caption" id="stat-gap-caption">380 Punkte entsprechen Ø 2,5</div>
+    </div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-labels">
+      <span>0 P.</span>
+      <span>Ø 4,0 = 200 P.</span>
+      <span>Ø 2,5 = 380 P.</span>
+      <span>Ø 1,0 = 560 P.</span>
+      <span>600 P.</span>
+    </div>
+    <div class="progress">
+      <div class="bar" id="progress-bar" style="width: 0%"></div>
+      <div class="marker" data-label="Ø 2,5" style="left: 63.3%"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div class="config-bar">
+  <label>
+    Ausbildungsrichtung:
+    <select id="cfg-ar">
+      <option value="wirtschaft">Wirtschaft</option>
+      <option value="iw">Internationale Wirtschaft</option>
+      <option value="sozial">Sozialwesen</option>
+      <option value="technik">Technik</option>
+      <option value="gesundheit">Gesundheit</option>
+      <option value="abu">ABU</option>
+      <option value="gestaltung">Gestaltung</option>
+    </select>
+  </label>
+  <label>
+    Streichung:
+    <select id="cfg-strike">
+      <option value="auto">automatisch (empfohlen)</option>
+      <option value="off">keine Streichung</option>
+    </select>
+  </label>
+</div>
+
+<!-- MAIN SUBJECTS -->
+<section>
+  <h2>Fächer <span class="hint">0–15 Punkte direkt eintragen oder <strong>Details</strong> öffnen für Kurzarbeit (×2) und Mündlich (×1) pro Halbjahr · grau = nicht einbringbar · „belegt" abhaken, wenn nicht genommen</span></h2>
+  <div class="tbl-scroll">
+    <table class="tbl" id="tbl-fach">
+      <thead>
+        <tr>
+          <th style="min-width: 180px;">Fach</th>
+          <th class="num sm">11/1</th>
+          <th class="num sm">11/2</th>
+          <th class="num sm">12/1</th>
+          <th class="num sm">12/2</th>
+          <th class="num sm">Mittel</th>
+          <th class="num sm">HJL</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-fach-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- AP / PRÜFUNGEN -->
+<section>
+  <h2>Abschlussprüfungen <span class="hint">4 Prüfungsfächer · 3-fache Wertung · sAP schriftlich, mAP mündlich (2:1)</span></h2>
+  <div class="tbl-scroll">
+    <table class="tbl" id="tbl-ap">
+      <thead>
+        <tr>
+          <th style="min-width: 180px;">Fach</th>
+          <th class="num sm">sAP (schr.)</th>
+          <th class="num sm">mAP (münd.)</th>
+          <th class="num sm">AP-Note</th>
+          <th class="num sm">× 3</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-ap-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- fpA + Fachreferat -->
+<section>
+  <div class="cols-2">
+    <div class="card">
+      <h3>Fachpraktische Ausbildung (fpA)</h3>
+      <p style="margin:0 0 14px;color:var(--ink-dim);font-size:13px;">
+        Zwei Halbjahresnoten (11/1 + 11/2), zusammen max. 30 Punkte. Beide ≥ 4 und Summe ≥ 10, sonst Fehler.
+      </p>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink-dim);font-size:13px;">
+          11/1 <input type="number" min="0" max="15" step="1" id="fpa-1" />
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink-dim);font-size:13px;">
+          11/2 <input type="number" min="0" max="15" step="1" id="fpa-2" />
+        </label>
+        <div style="margin-left:auto;text-align:right;">
+          <div style="font-size:11px;color:var(--ink-mute);letter-spacing:.08em;text-transform:uppercase;">Punkte</div>
+          <div style="font-size:22px;color:var(--gold);font-weight:300;" id="fpa-sum">0</div>
+        </div>
+      </div>
+      <div id="fpa-warn" style="margin-top:10px;font-size:12px;color:var(--bad);display:none;"></div>
+    </div>
+    <div class="card">
+      <h3>Fachreferat</h3>
+      <p style="margin:0 0 14px;color:var(--ink-dim);font-size:13px;">
+        Eine Note (0–15 Punkte), zählt als eine Halbjahresleistung.
+      </p>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <label style="display:flex;gap:8px;align-items:center;color:var(--ink-dim);font-size:13px;">
+          Punkte <input type="number" min="0" max="15" step="1" id="fref" />
+        </label>
+        <div style="margin-left:auto;text-align:right;">
+          <div style="font-size:11px;color:var(--ink-mute);letter-spacing:.08em;text-transform:uppercase;">Beitrag</div>
+          <div style="font-size:22px;color:var(--gold);font-weight:300;" id="fref-out">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WPF -->
+<section>
+  <h2>Wahlpflichtfächer (optional) <span class="hint">max. 2 einbringungsfähige · es zählen nur 12/1 und 12/2</span></h2>
+  <div class="tbl-scroll">
+    <table class="tbl" id="tbl-wpf">
+      <thead>
+        <tr>
+          <th style="min-width: 200px;">Fachname</th>
+          <th class="num sm">einbringbar?</th>
+          <th class="num sm">12/1</th>
+          <th class="num sm">12/2</th>
+          <th class="num sm">Mittel</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-wpf-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- BREAKDOWN -->
+<section>
+  <h2>Punkte-Aufschlüsselung <span class="hint">genau wie im Excel: 4 AP × 3-fach + fpA + Fachreferat + 25 HJL = max. 600</span></h2>
+  <div class="card">
+    <div class="breakdown" id="breakdown">
+      <div class="row">
+        <span class="label">4 Prüfungen (je 3-fach)</span>
+        <span class="count" id="bd-ap-count">0 / 4 Fächer</span>
+        <span class="points" id="bd-ap">0 / 180</span>
+      </div>
+      <div class="row">
+        <span class="label">Fachpraktische Ausbildung (fpA)</span>
+        <span class="count">11/1 + 11/2</span>
+        <span class="points" id="bd-fpa">0 / 30</span>
+      </div>
+      <div class="row">
+        <span class="label">Fachreferat</span>
+        <span class="count">1 Note</span>
+        <span class="points" id="bd-fref">0 / 15</span>
+      </div>
+      <div class="row">
+        <span class="label">Weitere Halbjahresleistungen</span>
+        <span class="count" id="bd-hjl-count">0 / 25 HJL</span>
+        <span class="points" id="bd-hjl">0 / 375</span>
+      </div>
+      <div class="row total">
+        <span class="label">Summe E</span>
+        <span class="count">S = 17/3 − E/120</span>
+        <span class="points" id="bd-total">0 / 600</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- VERBESSERUNG / ZIEL-ANALYSE -->
+<section>
+  <h2>Wo musst du dich verbessern? <span class="hint">größter Hebel zuerst</span></h2>
+  <div id="improvement-alert"></div>
+  <div class="cols-2">
+    <div class="card">
+      <h3>Top Hebel — pro +1 Punkt</h3>
+      <p style="margin:0 0 12px;color:var(--ink-dim);font-size:13px;">
+        Sortiert nach größtem Effekt auf den Schnitt. AP-Noten zählen 3-fach, deshalb oben.
+      </p>
+      <ul class="lever-list" id="lever-list"></ul>
+    </div>
+    <div class="card">
+      <h3>Dein Plan bis Ziel 2,5</h3>
+      <div id="plan-content"></div>
+    </div>
+  </div>
+</section>
+
+<!-- FORMEL / BEZUG EXCEL -->
+<section>
+  <div class="formula-card">
+    <h3>Berechnung (identisch zum Excel-Rechner)</h3>
+    <p>
+      Der offizielle Streichvorschlag-Rechner (Staatl. FOS/BOS Traunstein) berechnet die Durchschnittsnote so:
+    </p>
+    <ul>
+      <li><code>M = 600</code> &nbsp;— höchstens erreichbare Punktesumme</li>
+      <li><code>E</code> &nbsp;— tatsächlich eingebrachte Punktesumme</li>
+      <li><code>S = 17/3 − 5·E/M = 17/3 − E/120</code> &nbsp;(abgerundet auf eine Nachkommastelle, min. 1,0)</li>
+    </ul>
+    <p>Umrechnung Punkte &nbsp;→&nbsp; Zeugnisnote: 15–13 = 1 · 12–10 = 2 · 9–7 = 3 · 6–4 = 4 · 3–1 = 5 · 0 = 6.</p>
+    <p><strong>Streichregel:</strong> Hast du mehr als 25 "weitere" Halbjahresleistungen, wird pro Fach höchstens die schlechteste HJL gestrichen, bis genau 25 übrig sind.</p>
+    <p style="margin-top:14px;color:var(--ink-mute);font-size:12px;">
+      Die Logik folgt der Datei <em>unverbindlicher_notenrechner_FOS_12.xlsm</em> (B. Schönberger, Staatl. FOS/BOS Traunstein).
+      Ohne Gewähr auf Korrektheit — maßgeblich bleibt die offizielle Tabelle.
+    </p>
+  </div>
+</section>
+
+<footer class="foot">
+  FOS 12 Notenrechner · lokal gespeichert · Ziel Ø 2,5
+</footer>
+
+</div>
+
+<script>
+'use strict';
+
+/* ============================================================
+ * FOS 12 NOTENRECHNER
+ * Logic according to unverbindlicher_notenrechner_FOS_12.xlsm
+ * ============================================================ */
+
+// ---- Subject definitions per Ausbildungsrichtung ----
+// Profilfach 1 = AP (3-fach). Profilfächer 2-5 = weitere Halbjahresleistungen.
+const AR_DEFS = {
+  wirtschaft: {
+    label: 'Wirtschaft',
+    ap1: 'Betriebswirtschaftslehre mit Rechnungswesen',
+    profile: [
+      'Volkswirtschaftslehre',
+      'Internationale Politik',
+      'Rechtslehre',
+      'Wirtschaftsinformatik',
+    ],
+  },
+  iw: {
+    label: 'Internationale Wirtschaft',
+    ap1: 'Betriebswirtschaftslehre mit Rechnungswesen',
+    profile: [
+      'Volkswirtschaftslehre',
+      'Internationale Politik',
+      'Rechtslehre',
+      '2. Fremdsprache',
+    ],
+  },
+  sozial: {
+    label: 'Sozialwesen',
+    ap1: 'Pädagogik / Psychologie',
+    profile: [
+      'Soziologie',
+      'Rechtslehre',
+      'Chemie',
+      'Biologie',
+    ],
+  },
+  technik: {
+    label: 'Technik',
+    ap1: 'Physik',
+    profile: [
+      'Chemie',
+      'Mathematik Additum',
+      'Technologie',
+      'Informatik',
+    ],
+  },
+  gesundheit: {
+    label: 'Gesundheit',
+    ap1: 'Gesundheitswissenschaften',
+    profile: [
+      'Chemie',
+      'Biologie',
+      'Kommunikation und Interaktion',
+      'Mathematik Additum',
+    ],
+  },
+  abu: {
+    label: 'ABU — Agrarwirtschaft, Bio- und Umwelttechnologie',
+    ap1: 'Biologie',
+    profile: [
+      'Chemie',
+      'Technologie',
+      'Physik',
+      'Mathematik Additum',
+    ],
+  },
+  gestaltung: {
+    label: 'Gestaltung',
+    ap1: 'Gestaltung Praxis',
+    profile: [
+      'Gestaltung Theorie',
+      'Naturwissenschaften',
+      'Medien',
+      'Kunstgeschichte',
+    ],
+  },
+};
+
+// All fixed "weitere Fächer" — ordered as in Excel
+// einbr = slots [0=11/1, 1=11/2, 2=12/1, 3=12/2] that are EINBRINGUNGSFÄHIG
+// (gehen in die Punktesumme E ein). Alle 4 Slots bleiben trotzdem eingabefähig
+// für die Zeugnisnote. Regeln entsprechen dem offiziellen FOS/BOS-Schema.
+const FIXED_SUBJECTS = [
+  { key: 'rel', name: 'Religionslehre / Ethik', isAP: false, einbr: [2,3] },
+  { key: 'de',  name: 'Deutsch',  isAP: true, apIdx: 0, einbr: [1,2,3] },
+  { key: 'en',  name: 'Englisch', isAP: true, apIdx: 1, einbr: [1,2,3] },
+  { key: 'g',   name: 'Geschichte',  isAP: false, einbr: [0,1] },
+  { key: 'sk',  name: 'Sozialkunde', isAP: false, einbr: [2,3] },
+  { key: 'm',   name: 'Mathematik',  isAP: true, apIdx: 2, einbr: [1,2,3] },
+  // profile subjects filled dynamically
+];
+
+// Default einbringungsregeln für die 5 Profilfächer (Reihenfolge wie im Excel):
+// Profilfach 1 ist AP (3 HJL: 11/2, 12/1, 12/2)
+// Profilfach 2 = 3 HJL · Profilfach 3 = 2 HJL (nur Jg. 11) · Profilfach 4/5 = 2 HJL (nur Jg. 12)
+const PROFILE_EINBR = [
+  [1,2,3], // pf1 (AP)
+  [1,2,3], // pf2
+  [0,1],   // pf3
+  [2,3],   // pf4
+  [2,3],   // pf5
+];
+
+// Points → Zeugnisnote conversion (Bavarian)
+function punkteToNote(p) {
+  if (p === '' || p === null || p === undefined || isNaN(p)) return '';
+  if (p >= 13) return 1;
+  if (p >= 10) return 2;
+  if (p >= 7)  return 3;
+  if (p >= 4)  return 4;
+  if (p >= 1)  return 5;
+  return 6;
+}
+
+// ---- State ----
+// hjl slot = { direct: '', details: [{type, points, weight}] }
+// If details.length > 0, the effective Punktzahl = round(Σ(p·w)/Σw).
+// Sonst = num(direct).
+function emptyCell() { return { direct: '', details: [] }; }
+function emptyHJL()  { return [emptyCell(), emptyCell(), emptyCell(), emptyCell()]; }
+
+const GRADE_TYPES = [
+  { k: 'KA', label: 'Kurzarbeit',   weight: 2 },
+  { k: 'MD', label: 'Mündlich',     weight: 1 },
+  { k: 'SA', label: 'Schulaufgabe', weight: 2 },
+  { k: 'EX', label: 'Extemporale',  weight: 1 },
+  { k: 'RA', label: 'Rechenschaftsablage', weight: 1 },
+  { k: 'PR', label: 'Praktisch',    weight: 1 },
+  { k: 'FB', label: 'Fachbezogene Leistung', weight: 1 },
+];
+const DEFAULT_TYPE = 'KA';
+
+const state = {
+  ar: 'wirtschaft',
+  strike: 'auto',
+  subjects: {},
+  sport: { h1: emptyCell(), h2: emptyCell() },
+  ap: [ { s: '', m: '' }, { s: '', m: '' }, { s: '', m: '' }, { s: '', m: '' } ],
+  fpa: { h1: '', h2: '' },
+  fref: '',
+  wpf: [
+    { name: 'International Business', einbringbar: true, h1: emptyCell(), h2: emptyCell() },
+    { name: 'Spanisch',               einbringbar: true, h1: emptyCell(), h2: emptyCell() },
+  ],
+  // which subject's detail panel is open (null = none)
+  openDetails: null,
+};
+
+// --- migration from older state shape ---
+function migrateCell(v) {
+  if (v && typeof v === 'object' && 'direct' in v) return { direct: v.direct || '', details: Array.isArray(v.details) ? v.details : [] };
+  return { direct: (v === null || v === undefined) ? '' : String(v), details: [] };
+}
+function migrateState() {
+  // subjects.hjl
+  for (const key of Object.keys(state.subjects)) {
+    const s = state.subjects[key];
+    if (Array.isArray(s.hjl)) s.hjl = s.hjl.map(migrateCell);
+    if (s.belegt === undefined) s.belegt = true;
+  }
+  // sport
+  if (typeof state.sport.h1 !== 'object') state.sport.h1 = migrateCell(state.sport.h1);
+  if (typeof state.sport.h2 !== 'object') state.sport.h2 = migrateCell(state.sport.h2);
+  // wpf
+  state.wpf.forEach(w => {
+    if (typeof w.h1 !== 'object') w.h1 = migrateCell(w.h1);
+    if (typeof w.h2 !== 'object') w.h2 = migrateCell(w.h2);
+  });
+}
+
+// ---- Storage ----
+const STORAGE_KEY = 'fos12-notenrechner-v1';
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    Object.assign(state, parsed);
+  } catch(e){}
+}
+
+function resetState() {
+  state.ar = 'wirtschaft';
+  state.strike = 'auto';
+  state.subjects = {};
+  state.sport = { h1: emptyCell(), h2: emptyCell() };
+  state.ap = [ { s: '', m: '' }, { s: '', m: '' }, { s: '', m: '' }, { s: '', m: '' } ];
+  state.fpa = { h1: '', h2: '' };
+  state.fref = '';
+  state.wpf = [
+    { name: 'International Business', einbringbar: true, h1: emptyCell(), h2: emptyCell() },
+    { name: 'Spanisch',               einbringbar: true, h1: emptyCell(), h2: emptyCell() },
+  ];
+  state.openDetails = null;
+  buildSubjects();
+  save();
+  render();
+}
+
+// ---- Build current subject list from AR ----
+function buildSubjects() {
+  const ar = AR_DEFS[state.ar];
+  const subjects = [];
+  for (const s of FIXED_SUBJECTS) subjects.push({ ...s });
+  // Profilfach 1 (AP)
+  subjects.push({ key: 'pf1', name: ar.ap1, isAP: true, apIdx: 3, einbr: PROFILE_EINBR[0] });
+  // Profilfach 2-5
+  ar.profile.forEach((name, i) => {
+    subjects.push({ key: `pf${i+2}`, name, isAP: false, einbr: PROFILE_EINBR[i+1] });
+  });
+  // keep existing grades if the key exists
+  const newMap = {};
+  for (const s of subjects) {
+    const prev = state.subjects[s.key];
+    newMap[s.key] = {
+      ...s,
+      belegt: prev && prev.belegt !== undefined ? prev.belegt : true,
+      hjl: prev && prev.hjl ? prev.hjl.map(migrateCell) : emptyHJL(),
+    };
+  }
+  state.subjects = newMap;
+}
+
+// ---- Helpers ----
+function num(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  if (isNaN(n) || n < 0 || n > 15) return null;
+  return Math.round(n);
+}
+function sumArr(arr) { return arr.reduce((a,b) => a + (b || 0), 0); }
+
+// Compute AP note: if both sAP and mAP given → (2·sAP + mAP)/3 rounded; else just sAP.
+function apNote(entry) {
+  const s = num(entry.s);
+  const m = num(entry.m);
+  if (s === null && m === null) return null;
+  if (s === null) return m;
+  if (m === null) return s;
+  return Math.round((s * 2 + m) / 3);
+}
+
+// Detail-noten → gewichteter, gerundeter Punktwert (0..15), oder null wenn leer
+function detailsValue(details) {
+  if (!details || !details.length) return null;
+  let sumPW = 0, sumW = 0;
+  for (const d of details) {
+    const p = Number(d.points);
+    const w = Number(d.weight);
+    if (isNaN(p) || isNaN(w) || p < 0 || p > 15 || w <= 0) continue;
+    sumPW += p * w;
+    sumW  += w;
+  }
+  if (sumW === 0) return null;
+  return Math.round(sumPW / sumW);
+}
+function detailsValueExact(details) {
+  if (!details || !details.length) return null;
+  let sumPW = 0, sumW = 0;
+  for (const d of details) {
+    const p = Number(d.points);
+    const w = Number(d.weight);
+    if (isNaN(p) || isNaN(w) || p < 0 || p > 15 || w <= 0) continue;
+    sumPW += p * w;
+    sumW  += w;
+  }
+  if (sumW === 0) return null;
+  return sumPW / sumW;
+}
+
+// Effektiver HJL-Wert für ein Cell-Objekt
+function cellValue(cell) {
+  if (!cell) return null;
+  const dv = detailsValue(cell.details);
+  if (dv !== null) return dv;
+  return num(cell.direct);
+}
+function cellHasDetails(cell) { return !!(cell && cell.details && cell.details.length > 0); }
+
+// Per subject: compute entered HJLs; return [{slot, val}]
+function subjectEntered(subj) {
+  const out = [];
+  subj.hjl.forEach((cell, i) => {
+    const n = cellValue(cell);
+    if (n !== null) out.push({ slot: i, val: n });
+  });
+  return out;
+}
+
+/* ============================================================
+ * CORE CALCULATION — matches Excel logic
+ * ============================================================ */
+function calc() {
+  // 1. Collect "weitere HJL" pool from fixed+profile subjects + sport + einbringbare WPF
+  //    (each item = {label, slot, points, canStrike, subjectKey})
+  const pool = [];
+
+  // Fixed/profile subjects — only einbringungsfähige Slots gehen in den Pool
+  for (const key of Object.keys(state.subjects)) {
+    const subj = state.subjects[key];
+    if (subj.belegt === false) continue;
+    const einbr = subj.einbr || [0,1,2,3];
+    // einbringbare HJLs für dieses Fach
+    const einbrEntered = [];
+    einbr.forEach(slot => {
+      const v = cellValue(subj.hjl[slot]);
+      if (v !== null) einbrEntered.push({ slot, val: v });
+    });
+    for (const e of einbrEntered) {
+      pool.push({
+        subjectKey: key,
+        subjectName: subj.name,
+        slot: e.slot,
+        slotLabel: ['11/1','11/2','12/1','12/2'][e.slot],
+        points: e.val,
+        canStrike: einbrEntered.length >= 2, // strike only if subject has ≥2 einbringbare HJL
+      });
+    }
+  }
+
+  // Sport: avg of 12/1 + 12/2, rounded → 1 HJL (max 15)
+  const sp1 = cellValue(state.sport.h1), sp2 = cellValue(state.sport.h2);
+  if (sp1 !== null || sp2 !== null) {
+    let vals = [sp1, sp2].filter(v => v !== null);
+    const sportPts = Math.round(vals.reduce((a,b)=>a+b,0) / vals.length);
+    pool.push({
+      subjectKey: 'sport',
+      subjectName: 'Sport',
+      slot: -1,
+      slotLabel: 'Ø 12/1+12/2',
+      points: sportPts,
+      canStrike: false, // Sport counts as 1 HJL, cannot be struck
+    });
+  }
+
+  // Einbringbare WPF: only 12/1 and 12/2 count
+  state.wpf.forEach((w, idx) => {
+    if (!w.einbringbar) return;
+    const h1 = cellValue(w.h1), h2 = cellValue(w.h2);
+    const entries = [];
+    if (h1 !== null) entries.push({ slot: 2, label: '12/1', val: h1 });
+    if (h2 !== null) entries.push({ slot: 3, label: '12/2', val: h2 });
+    for (const e of entries) {
+      pool.push({
+        subjectKey: `wpf${idx}`,
+        subjectName: w.name || `Wahlpflichtfach ${idx+1}`,
+        slot: e.slot,
+        slotLabel: e.label,
+        points: e.val,
+        canStrike: entries.length >= 2,
+      });
+    }
+  });
+
+  // 2. Streichung — if pool > 25 and strike=auto:
+  //    For each subject, mark lowest HJL as "strike candidate".
+  //    Then strike among candidates lowest-first until pool size = 25.
+  let keptPool = pool.map(item => ({ ...item, struck: false }));
+
+  if (state.strike === 'auto' && keptPool.length > 25) {
+    // group by subject
+    const bySubj = {};
+    keptPool.forEach((it, i) => {
+      if (!bySubj[it.subjectKey]) bySubj[it.subjectKey] = [];
+      bySubj[it.subjectKey].push(i);
+    });
+    // For each subject, lowest HJL eligible for strike
+    const candidates = [];
+    for (const key of Object.keys(bySubj)) {
+      const indices = bySubj[key];
+      if (indices.length < 2) continue;
+      // find lowest
+      let lo = indices[0];
+      for (const i of indices) {
+        if (keptPool[i].points < keptPool[lo].points) lo = i;
+      }
+      // only if actually canStrike
+      if (keptPool[lo].canStrike) {
+        candidates.push({ idx: lo, points: keptPool[lo].points });
+      }
+    }
+    // sort candidates ascending by points
+    candidates.sort((a,b) => a.points - b.points);
+    // strike until keptCount == 25
+    let kept = keptPool.length;
+    for (const c of candidates) {
+      if (kept <= 25) break;
+      keptPool[c.idx].struck = true;
+      kept--;
+    }
+  }
+
+  const keptItems = keptPool.filter(x => !x.struck);
+  const struckItems = keptPool.filter(x => x.struck);
+  const hjlSum = keptItems.reduce((a,b) => a + b.points, 0);
+  const hjlCount = keptItems.length;
+
+  // 3. AP — 4 Prüfungsfächer, 3-fach
+  let apSum = 0;
+  let apCount = 0;
+  const apDetails = [];
+  state.ap.forEach((entry, i) => {
+    const note = apNote(entry);
+    if (note !== null) {
+      apSum += note * 3;
+      apCount++;
+      apDetails.push({ idx: i, note, contribution: note * 3 });
+    } else {
+      apDetails.push({ idx: i, note: null, contribution: 0 });
+    }
+  });
+
+  // 4. fpA — sum 11/1 + 11/2
+  const fpa1 = num(state.fpa.h1), fpa2 = num(state.fpa.h2);
+  const fpaSum = (fpa1 || 0) + (fpa2 || 0);
+  const fpaValid = (fpa1 !== null && fpa2 !== null && fpa1 >= 4 && fpa2 >= 4 && (fpa1 + fpa2) >= 10);
+  const fpaAny = (fpa1 !== null || fpa2 !== null);
+
+  // 5. Fachreferat
+  const frefVal = num(state.fref);
+  const frefSum = frefVal || 0;
+
+  // 6. Total E
+  const E = hjlSum + apSum + fpaSum + frefSum;
+  const M = 600;
+
+  // 7. S = 17/3 − 5·E/M, rounded DOWN to 1 decimal, min 1.0
+  let S;
+  let anyGrades = (hjlCount > 0 || apCount > 0 || fpaAny || frefVal !== null);
+  if (!anyGrades) {
+    S = null;
+  } else {
+    S = 17/3 - (5 * E) / M;
+    S = Math.floor(S * 10) / 10;
+    if (S < 1) S = 1.0;
+  }
+
+  // Bestehen check (simplified)
+  // - 25 HJL needed OR less if fewer subjects taken; let's just warn if <25
+  // - ≥240 Punkte if any GE<4 (not checked here)
+  // - AP: not more than 2 AP-notes <4; 0 AP-notes if any AP has 0 points
+  let apBelow4 = apDetails.filter(a => a.note !== null && a.note < 4).length;
+  let apZero = apDetails.some(a => a.note === 0);
+
+  const targetE = Math.ceil(((17/3) - 2.5) * 120); // = 380
+  const needed = Math.max(0, targetE - E);
+
+  return {
+    pool: keptPool,
+    keptItems, struckItems,
+    hjlSum, hjlCount,
+    apSum, apCount, apDetails,
+    fpaSum, fpa1, fpa2, fpaValid, fpaAny,
+    frefSum, frefVal,
+    E, M, S,
+    targetE, needed,
+    apBelow4, apZero,
+    anyGrades,
+  };
+}
+
+/* ============================================================
+ * RENDER
+ * ============================================================ */
+
+function render() {
+  const res = calc();
+  renderFachTable(res);
+  renderAPTable();
+  renderWPF();
+  renderExtras();
+  renderHero(res);
+  renderBreakdown(res);
+  renderImprovement(res);
+}
+
+function renderFachTable(res) {
+  const tbody = document.getElementById('tbl-fach-body');
+  tbody.innerHTML = '';
+
+  const struckMap = new Map();
+  res.pool.forEach(item => {
+    if (item.struck) struckMap.set(`${item.subjectKey}:${item.slot}`, true);
+  });
+
+  const makeHJLCell = (key, slot, einbr) => {
+    const subj = state.subjects[key];
+    const cell = subj.hjl[slot];
+    const struck = struckMap.has(`${key}:${slot}`);
+    const isEinbr = einbr.includes(slot);
+    const hasDetails = cellHasDetails(cell);
+    const displayVal = hasDetails ? (cellValue(cell) ?? '') : (cell.direct || '');
+    const classes = ['num', 'hjl'];
+    if (struck) classes.push('struck');
+    if (!isEinbr) classes.push('noteinbr');
+    if (hasDetails) classes.push('has-details');
+    return `<td class="${classes.join(' ')}">
+      <input type="number" min="0" max="15" step="1" data-fach="${key}" data-slot="${slot}"
+             value="${displayVal !== null && displayVal !== undefined ? displayVal : ''}"
+             ${hasDetails ? 'disabled title="Aus Einzelnoten berechnet — Details-Panel öffnen zum Bearbeiten"' : ''}
+             class="${struck ? 'struck' : ''}" />
+    </td>`;
+  };
+
+  for (const key of Object.keys(state.subjects)) {
+    const subj = state.subjects[key];
+    const einbr = subj.einbr || [0,1,2,3];
+    const entered = subjectEntered(subj);
+    const mean = entered.length ? (entered.reduce((a,b)=>a+b.val,0) / entered.length) : null;
+    const note = mean !== null ? punkteToNote(mean) : '';
+    const meanStr = mean !== null ? mean.toFixed(1) : '—';
+    const tag = subj.isAP ? '<span class="tag">AP</span>' : '';
+    const einbrCount = einbr.filter(s => cellValue(subj.hjl[s]) !== null).length;
+    const belegtOff = subj.belegt === false ? 'belegt-off' : '';
+    const detailsOpen = state.openDetails === key;
+
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr class="${belegtOff}">
+        <td>
+          <div class="fach-name">${subj.name} ${tag}</div>
+          <div class="row-tools" style="margin-top:4px;">
+            <label class="belegt-label" title="Fach nicht belegt → wird aus Berechnung ausgenommen">
+              <input type="checkbox" class="belegt-check" data-fach="${key}" data-part="belegt" ${subj.belegt === false ? '' : 'checked'} />
+              belegt
+            </label>
+            <button class="btn-xs ${detailsOpen ? 'active' : ''}" data-details-toggle="${key}" title="Einzelnoten (SA, KA, mdl.) eintragen">
+              ✎ Details ${detailsOpen ? '▴' : '▾'}
+            </button>
+          </div>
+        </td>
+        ${makeHJLCell(key, 0, einbr)}
+        ${makeHJLCell(key, 1, einbr)}
+        ${makeHJLCell(key, 2, einbr)}
+        ${makeHJLCell(key, 3, einbr)}
+        <td class="num mean-cell">${meanStr}<span class="zeugnis">${note ? 'Note ' + note : '—'}</span></td>
+        <td class="num" style="color:var(--ink-mute);" title="einbringbare / eingetragene HJL">${einbrCount}/${einbr.length}</td>
+      </tr>
+    `);
+
+    if (detailsOpen) {
+      tbody.insertAdjacentHTML('beforeend', renderDetailRow(key));
+    }
+  }
+
+  // Sport row (separate — only 12/1, 12/2) — supports details too
+  const spCell1 = state.sport.h1, spCell2 = state.sport.h2;
+  const sp1 = cellValue(spCell1), sp2 = cellValue(spCell2);
+  const spVals = [sp1, sp2].filter(v => v !== null);
+  const spMean = spVals.length ? (spVals.reduce((a,b)=>a+b,0)/spVals.length) : null;
+  const spNote = spMean !== null ? punkteToNote(Math.round(spMean)) : '';
+  const sportDetailsOpen = state.openDetails === 'sport';
+  const spCellHTML = (part) => {
+    const cell = state.sport[part];
+    const hasDetails = cellHasDetails(cell);
+    const displayVal = hasDetails ? (cellValue(cell) ?? '') : (cell.direct || '');
+    return `<td class="num hjl ${hasDetails ? 'has-details' : ''}">
+      <input type="number" min="0" max="15" step="1" data-fach="sport" data-slot="${part}"
+             value="${displayVal}" ${hasDetails ? 'disabled' : ''} />
+    </td>`;
+  };
+  tbody.insertAdjacentHTML('beforeend', `
+    <tr class="sub">
+      <td>
+        <div class="fach-name">Sport <span class="tag plain">nur 12/1 &amp; 12/2</span></div>
+        <div class="row-tools" style="margin-top:4px;">
+          <button class="btn-xs ${sportDetailsOpen ? 'active' : ''}" data-details-toggle="sport">
+            ✎ Details ${sportDetailsOpen ? '▴' : '▾'}
+          </button>
+        </div>
+      </td>
+      <td class="num" style="color:var(--ink-mute);">—</td>
+      <td class="num" style="color:var(--ink-mute);">—</td>
+      ${spCellHTML('h1')}
+      ${spCellHTML('h2')}
+      <td class="num mean-cell">${spMean !== null ? spMean.toFixed(1) : '—'}<span class="zeugnis">${spNote ? 'Note ' + spNote : '—'}</span></td>
+      <td class="num" style="color:var(--ink-mute);">${spVals.length ? 1 : 0}</td>
+    </tr>
+  `);
+
+  if (sportDetailsOpen) {
+    tbody.insertAdjacentHTML('beforeend', renderDetailRow('sport'));
+  }
+
+  // wire listeners for inputs
+  tbody.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener('input', onFachInput);
+    inp.addEventListener('keydown', onEnterKey);
+  });
+  // belegt checkboxes
+  tbody.querySelectorAll('input.belegt-check').forEach(cb => {
+    cb.addEventListener('change', onBelegtToggle);
+  });
+  // Details toggle buttons
+  tbody.querySelectorAll('[data-details-toggle]').forEach(btn => {
+    btn.addEventListener('click', onDetailsToggle);
+  });
+  // Detail-panel inputs
+  tbody.querySelectorAll('[data-detail]').forEach(el => {
+    el.addEventListener('input', onDetailInput);
+    el.addEventListener('change', onDetailInput);
+  });
+  tbody.querySelectorAll('[data-add-grade]').forEach(btn => btn.addEventListener('click', onAddGrade));
+  tbody.querySelectorAll('[data-del-grade]').forEach(btn => btn.addEventListener('click', onDelGrade));
+  tbody.querySelectorAll('[data-clear-details]').forEach(btn => btn.addEventListener('click', onClearDetails));
+}
+
+function onFachInput(e) {
+  const key = e.target.dataset.fach;
+  const slot = e.target.dataset.slot;
+  const raw = e.target.value;
+  if (key === 'sport') {
+    if (!state.sport[slot]) state.sport[slot] = emptyCell();
+    state.sport[slot].direct = raw;
+  } else {
+    const idx = Number(slot);
+    if (!state.subjects[key]) return;
+    if (!state.subjects[key].hjl[idx]) state.subjects[key].hjl[idx] = emptyCell();
+    state.subjects[key].hjl[idx].direct = raw;
+  }
+  save();
+  render();
+}
+
+function onBelegtToggle(e) {
+  const key = e.target.dataset.fach;
+  const subj = state.subjects[key];
+  if (!subj) return;
+  subj.belegt = e.target.checked;
+  save();
+  render();
+}
+
+function onDetailsToggle(e) {
+  const key = e.target.closest('[data-details-toggle]').dataset.detailsToggle;
+  const wasOpen = state.openDetails === key;
+  state.openDetails = wasOpen ? null : key;
+  if (!wasOpen) prePopulateDetails(key);
+  save();
+  render();
+}
+
+// On opening Details for a fach, pre-fill each empty einbringbare HJL
+// with 1× Kurzarbeit (weight 2) + 1× Mündlich (weight 1) ready to type.
+function prePopulateDetails(key) {
+  const isSport = key === 'sport';
+  const cells = [];
+  if (isSport) {
+    cells.push(state.sport.h1, state.sport.h2);
+  } else {
+    const subj = state.subjects[key];
+    if (!subj) return;
+    const einbr = subj.einbr || [0,1,2,3];
+    einbr.forEach(slot => cells.push(subj.hjl[slot]));
+  }
+  cells.forEach(cell => {
+    if (!cell) return;
+    if (cell.details.length === 0 && !cell.direct) {
+      cell.details.push({ type: 'KA', points: '', weight: 2 });
+      cell.details.push({ type: 'MD', points: '', weight: 1 });
+    }
+  });
+}
+
+// --- helpers for detail cells ---
+function getCell(key, slotKey) {
+  if (key === 'sport') {
+    if (!state.sport[slotKey]) state.sport[slotKey] = emptyCell();
+    return state.sport[slotKey];
+  }
+  const subj = state.subjects[key];
+  if (!subj) return null;
+  const idx = Number(slotKey);
+  if (!subj.hjl[idx]) subj.hjl[idx] = emptyCell();
+  return subj.hjl[idx];
+}
+
+function onAddGrade(e) {
+  const btn = e.target.closest('[data-add-grade]');
+  const key = btn.dataset.key;
+  const slotKey = btn.dataset.slot;
+  const cell = getCell(key, slotKey);
+  if (!cell) return;
+  const type = GRADE_TYPES.find(t => t.k === DEFAULT_TYPE) || GRADE_TYPES[0];
+  cell.details.push({ type: type.k, points: '', weight: type.weight });
+  save();
+  render();
+}
+
+function onDelGrade(e) {
+  const btn = e.target.closest('[data-del-grade]');
+  const key = btn.dataset.key;
+  const slotKey = btn.dataset.slot;
+  const i = Number(btn.dataset.i);
+  const cell = getCell(key, slotKey);
+  if (!cell) return;
+  cell.details.splice(i, 1);
+  save();
+  render();
+}
+
+function onDetailInput(e) {
+  const el = e.target.closest('[data-detail]');
+  if (!el) return;
+  const key = el.dataset.key;
+  const slotKey = el.dataset.slot;
+  const i = Number(el.dataset.i);
+  const field = el.dataset.detail;
+  const cell = getCell(key, slotKey);
+  if (!cell || !cell.details[i]) return;
+  if (field === 'type') {
+    cell.details[i].type = el.value;
+    // Auto-fill weight based on selected type (only if weight field is currently default or empty)
+    const t = GRADE_TYPES.find(t => t.k === el.value);
+    // Don't overwrite user-set weight: no auto-fill after initial pick
+  } else if (field === 'points') {
+    cell.details[i].points = el.value;
+  } else if (field === 'weight') {
+    cell.details[i].weight = el.value;
+  }
+  save();
+  // partial re-render: only update the detail panel + hero (not whole table) to keep focus
+  renderPartialDetails(key);
+  renderHeroAndBreakdown();
+}
+
+function onClearDetails(e) {
+  const btn = e.target.closest('[data-clear-details]');
+  const key = btn.dataset.key;
+  const slotKey = btn.dataset.slot;
+  const cell = getCell(key, slotKey);
+  if (!cell) return;
+  cell.details = [];
+  save();
+  render();
+}
+
+// Render one subject's detail row (returns HTML string)
+function renderDetailRow(key) {
+  const isSport = (key === 'sport');
+  const subj = isSport ? null : state.subjects[key];
+  const name = isSport ? 'Sport' : (subj ? subj.name : key);
+  const einbr = isSport ? [2,3] : (subj ? (subj.einbr || [0,1,2,3]) : [0,1,2,3]);
+  const slotLabels = ['11/1','11/2','12/1','12/2'];
+  const slots = isSport ? [{key:'h1', label:'12/1'}, {key:'h2', label:'12/2'}] :
+                          [0,1,2,3].map(i => ({key: String(i), label: slotLabels[i]}));
+
+  const columns = slots.map(s => {
+    const cell = isSport ? state.sport[s.key] : subj.hjl[Number(s.key)];
+    const inEinbr = isSport ? true : einbr.includes(Number(s.key));
+    const exact = detailsValueExact(cell && cell.details);
+    const rounded = cellValue(cell);
+    const directVal = (cell && cell.direct) ? cell.direct : '';
+    return `
+      <div class="detail-col ${inEinbr ? '' : 'noteinbr'}">
+        <div class="detail-col-head">
+          <span>${s.label}</span>
+          ${inEinbr ? '' : '<span class="mini">nicht einbringbar</span>'}
+        </div>
+        <div class="detail-rows">
+          ${(cell && cell.details || []).map((d, i) => `
+            <div class="detail-row-item">
+              <select data-detail="type" data-key="${key}" data-slot="${s.key}" data-i="${i}">
+                ${GRADE_TYPES.map(t => `<option value="${t.k}" ${d.type === t.k ? 'selected' : ''}>${t.label}</option>`).join('')}
+              </select>
+              <input type="number" min="0" max="15" step="1" placeholder="Pkt"
+                     data-detail="points" data-key="${key}" data-slot="${s.key}" data-i="${i}"
+                     value="${d.points !== '' && d.points !== null && d.points !== undefined ? d.points : ''}" />
+              <input type="number" min="1" max="10" step="1" placeholder="×"
+                     data-detail="weight" data-key="${key}" data-slot="${s.key}" data-i="${i}"
+                     value="${d.weight !== '' && d.weight !== null && d.weight !== undefined ? d.weight : ''}" />
+              <button class="del-btn" data-del-grade data-key="${key}" data-slot="${s.key}" data-i="${i}" title="löschen">×</button>
+            </div>
+          `).join('')}
+        </div>
+        <button class="add-grade" data-add-grade data-key="${key}" data-slot="${s.key}">+ Note hinzufügen</button>
+        <div class="computed">
+          <span>${(cell && cell.details && cell.details.length) ? 'Ø ' + (exact !== null ? exact.toFixed(2).replace('.',',') : '—') : (directVal !== '' ? 'Direkt eingegeben' : 'noch leer')}</span>
+          <span><strong>${rounded !== null ? rounded : '—'}</strong>${rounded !== null ? ' Pkt.' : ''}</span>
+        </div>
+        ${(cell && cell.details && cell.details.length) ? `<button class="clear-link" data-clear-details data-key="${key}" data-slot="${s.key}">× Einzelnoten löschen (zurück zu Direkteingabe)</button>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <tr class="detail-row">
+      <td colspan="7">
+        <div style="margin-bottom:12px;font-size:12px;color:var(--ink-mute);">
+          <strong style="color:var(--ink);font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;">${name}</strong>
+          &nbsp;·&nbsp; Einzelnoten pro Halbjahr · HJL = gewichtetes Mittel, gerundet auf ganze Punkte
+          · Typen: Schulaufgabe (SA, ×2), Kurzarbeit/mündlich (×1)
+        </div>
+        <div class="detail-grid">${columns}</div>
+      </td>
+    </tr>
+  `;
+}
+
+// Partial updates to keep input focus during typing
+function renderPartialDetails(key) {
+  // find the detail-row's td and replace its innerHTML, keeping focus on the active input
+  const activeEl = document.activeElement;
+  let activeMarker = null;
+  if (activeEl && activeEl.dataset && activeEl.dataset.detail) {
+    activeMarker = `[data-detail="${activeEl.dataset.detail}"][data-key="${activeEl.dataset.key}"][data-slot="${activeEl.dataset.slot}"][data-i="${activeEl.dataset.i}"]`;
+  }
+  const detailRow = document.querySelector('tr.detail-row');
+  if (!detailRow) return;
+  const html = renderDetailRow(key);
+  // extract just the <td>...</td> content
+  const tmp = document.createElement('tbody');
+  tmp.innerHTML = html;
+  const newTd = tmp.querySelector('td');
+  const oldTd = detailRow.querySelector('td');
+  if (newTd && oldTd) {
+    oldTd.innerHTML = newTd.innerHTML;
+    // rewire listeners for the new detail panel contents
+    oldTd.querySelectorAll('[data-detail]').forEach(el => {
+      el.addEventListener('input', onDetailInput);
+      el.addEventListener('change', onDetailInput);
+    });
+    oldTd.querySelectorAll('[data-add-grade]').forEach(btn => btn.addEventListener('click', onAddGrade));
+    oldTd.querySelectorAll('[data-del-grade]').forEach(btn => btn.addEventListener('click', onDelGrade));
+    oldTd.querySelectorAll('[data-clear-details]').forEach(btn => btn.addEventListener('click', onClearDetails));
+    if (activeMarker) {
+      const toFocus = oldTd.querySelector(activeMarker);
+      if (toFocus) { toFocus.focus(); toFocus.setSelectionRange && toFocus.setSelectionRange(toFocus.value.length, toFocus.value.length); }
+    }
+  }
+}
+function renderHeroAndBreakdown() {
+  const res = calc();
+  renderHero(res);
+  renderBreakdown(res);
+  renderImprovement(res);
+  // Also refresh the main cell for the subject we're editing (show new computed value)
+  const openKey = state.openDetails;
+  if (openKey && openKey !== 'sport') {
+    const subj = state.subjects[openKey];
+    if (subj) {
+      [0,1,2,3].forEach(slot => {
+        const input = document.querySelector(`input[data-fach="${openKey}"][data-slot="${slot}"]`);
+        if (!input) return;
+        const cell = subj.hjl[slot];
+        const v = cellValue(cell);
+        if (cellHasDetails(cell)) {
+          input.value = v !== null ? v : '';
+          input.disabled = true;
+          input.closest('td').classList.add('has-details');
+        } else {
+          input.value = cell.direct || '';
+          input.disabled = false;
+          input.closest('td').classList.remove('has-details');
+        }
+      });
+    }
+  } else if (openKey === 'sport') {
+    ['h1','h2'].forEach(slot => {
+      const input = document.querySelector(`input[data-fach="sport"][data-slot="${slot}"]`);
+      if (!input) return;
+      const cell = state.sport[slot];
+      const v = cellValue(cell);
+      if (cellHasDetails(cell)) {
+        input.value = v !== null ? v : '';
+        input.disabled = true;
+        input.closest('td').classList.add('has-details');
+      } else {
+        input.value = cell.direct || '';
+        input.disabled = false;
+        input.closest('td').classList.remove('has-details');
+      }
+    });
+  }
+}
+
+function renderAPTable() {
+  const tbody = document.getElementById('tbl-ap-body');
+  tbody.innerHTML = '';
+  // Find AP subjects (isAP) in order of apIdx
+  const apSubjs = [];
+  for (const key of Object.keys(state.subjects)) {
+    if (state.subjects[key].isAP) apSubjs.push(state.subjects[key]);
+  }
+  apSubjs.sort((a,b) => a.apIdx - b.apIdx);
+
+  apSubjs.forEach((subj) => {
+    const entry = state.ap[subj.apIdx] || { s:'', m:'' };
+    const note = apNote(entry);
+    const contrib = note !== null ? note * 3 : null;
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr class="ap-row">
+        <td>
+          <div class="fach-name">${subj.name} <span class="tag">AP · 3-fach</span></div>
+        </td>
+        <td class="num"><input type="number" min="0" max="15" step="1" data-ap="${subj.apIdx}" data-part="s" value="${entry.s || ''}" /></td>
+        <td class="num"><input type="number" min="0" max="15" step="1" data-ap="${subj.apIdx}" data-part="m" value="${entry.m || ''}" /></td>
+        <td class="num mean-cell">${note !== null ? note : '—'}</td>
+        <td class="num" style="color:var(--gold);font-weight:600;">${contrib !== null ? contrib : '—'}</td>
+      </tr>
+    `);
+  });
+
+  tbody.querySelectorAll('input[type="number"]').forEach(inp => {
+    inp.addEventListener('input', onAPInput);
+    inp.addEventListener('keydown', onEnterKey);
+  });
+}
+function onAPInput(e) {
+  const idx = Number(e.target.dataset.ap);
+  const part = e.target.dataset.part;
+  state.ap[idx][part] = e.target.value;
+  save();
+  render();
+}
+
+function renderWPF() {
+  const tbody = document.getElementById('tbl-wpf-body');
+  tbody.innerHTML = '';
+  state.wpf.forEach((w, i) => {
+    // ensure cell objects
+    if (typeof w.h1 !== 'object') w.h1 = migrateCell(w.h1);
+    if (typeof w.h2 !== 'object') w.h2 = migrateCell(w.h2);
+    const h1 = cellValue(w.h1), h2 = cellValue(w.h2);
+    const vals = [h1, h2].filter(v => v !== null);
+    const mean = vals.length ? (vals.reduce((a,b)=>a+b,0)/vals.length) : null;
+    tbody.insertAdjacentHTML('beforeend', `
+      <tr>
+        <td><input type="text" data-wpf="${i}" data-part="name" value="${w.name || ''}" placeholder="z.B. Spanisch, Statistik, …" /></td>
+        <td class="num">
+          <input type="checkbox" data-wpf="${i}" data-part="einbringbar" ${w.einbringbar ? 'checked' : ''} />
+        </td>
+        <td class="num"><input type="number" min="0" max="15" step="1" data-wpf="${i}" data-part="h1" value="${w.h1.direct || ''}" /></td>
+        <td class="num"><input type="number" min="0" max="15" step="1" data-wpf="${i}" data-part="h2" value="${w.h2.direct || ''}" /></td>
+        <td class="num mean-cell">${mean !== null ? mean.toFixed(1) : '—'}</td>
+      </tr>
+    `);
+  });
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', onWPFInput);
+    inp.addEventListener('change', onWPFInput);
+    inp.addEventListener('keydown', onEnterKey);
+  });
+}
+function onWPFInput(e) {
+  const i = Number(e.target.dataset.wpf);
+  const part = e.target.dataset.part;
+  if (part === 'einbringbar') {
+    state.wpf[i].einbringbar = e.target.checked;
+  } else if (part === 'name') {
+    state.wpf[i].name = e.target.value;
+  } else {
+    // h1 / h2 — cell object .direct
+    if (!state.wpf[i][part] || typeof state.wpf[i][part] !== 'object') state.wpf[i][part] = emptyCell();
+    state.wpf[i][part].direct = e.target.value;
+  }
+  save();
+  render();
+}
+
+function renderExtras() {
+  // fpA
+  const fpa1El = document.getElementById('fpa-1');
+  const fpa2El = document.getElementById('fpa-2');
+  fpa1El.value = state.fpa.h1 || '';
+  fpa2El.value = state.fpa.h2 || '';
+  const fpa1 = num(state.fpa.h1), fpa2 = num(state.fpa.h2);
+  const sum = (fpa1 || 0) + (fpa2 || 0);
+  document.getElementById('fpa-sum').textContent = sum + ' / 30';
+  const warnEl = document.getElementById('fpa-warn');
+  if (fpa1 !== null && fpa2 !== null) {
+    if (fpa1 < 4 || fpa2 < 4 || sum < 10) {
+      warnEl.style.display = '';
+      warnEl.textContent = '⚠ fpA nicht bestanden: beide HJL ≥ 4 und Summe ≥ 10 nötig.';
+    } else {
+      warnEl.style.display = 'none';
+    }
+  } else {
+    warnEl.style.display = 'none';
+  }
+
+  document.getElementById('fref').value = state.fref || '';
+  const frefN = num(state.fref);
+  document.getElementById('fref-out').textContent = (frefN || 0) + ' / 15';
+}
+
+function renderHero(res) {
+  const sEl = document.getElementById('stat-s');
+  const sCapEl = document.getElementById('stat-s-caption');
+  const eEl = document.getElementById('stat-e');
+  const gapEl = document.getElementById('stat-gap');
+  const gapCapEl = document.getElementById('stat-gap-caption');
+  const barEl = document.getElementById('progress-bar');
+
+  eEl.textContent = res.E;
+
+  if (res.S === null) {
+    sEl.textContent = '—';
+    sEl.className = 'value gold';
+    sCapEl.textContent = 'Noch keine Noten eingetragen';
+    gapEl.textContent = '380';
+    gapCapEl.textContent = '380 Punkte entsprechen Ø 2,5';
+  } else {
+    sEl.textContent = res.S.toFixed(1).replace('.', ',');
+    const cls = res.S <= 2.5 ? 'value ok' : (res.S <= 3.5 ? 'value gold' : 'value bad');
+    sEl.className = cls;
+    sCapEl.textContent = res.S <= 1.5 ? 'Hervorragend' :
+                         res.S <= 2.5 ? 'Ziel erreicht' :
+                         res.S <= 3.5 ? 'Weiter so — noch Luft zum Ziel' :
+                         res.S <= 4.0 ? 'Bestanden — aber unter Ziel' :
+                                        'Nicht bestanden';
+    if (res.needed > 0) {
+      gapEl.textContent = res.needed;
+      gapEl.className = 'value';
+      gapCapEl.textContent = `Punkte bis Ziel Ø 2,5 (=${res.targetE} P.)`;
+    } else {
+      gapEl.textContent = '0';
+      gapEl.className = 'value ok';
+      gapCapEl.textContent = `Ziel Ø 2,5 übertroffen um ${res.E - res.targetE} P.`;
+    }
+  }
+
+  const pct = Math.max(0, Math.min(100, (res.E / 600) * 100));
+  barEl.style.width = pct + '%';
+}
+
+function renderBreakdown(res) {
+  document.getElementById('bd-ap-count').textContent = `${res.apCount} / 4 Fächer`;
+  document.getElementById('bd-ap').textContent = `${res.apSum} / 180`;
+  document.getElementById('bd-fpa').textContent = `${res.fpaSum} / 30`;
+  document.getElementById('bd-fref').textContent = `${res.frefSum} / 15`;
+  document.getElementById('bd-hjl-count').textContent = `${res.hjlCount} / 25 HJL`;
+  document.getElementById('bd-hjl').textContent = `${res.hjlSum} / 375`;
+  document.getElementById('bd-total').textContent = `${res.E} / 600`;
+}
+
+function renderImprovement(res) {
+  const alertEl = document.getElementById('improvement-alert');
+  const leverEl = document.getElementById('lever-list');
+  const planEl = document.getElementById('plan-content');
+
+  // Alert
+  if (!res.anyGrades) {
+    alertEl.innerHTML = '<div class="alert warn">Trage oben deine Noten ein, dann wird hier analysiert, wo du den größten Hebel hast.</div>';
+    leverEl.innerHTML = '';
+    planEl.innerHTML = '<p style="color:var(--ink-mute);font-size:13px;">Noch keine Daten.</p>';
+    return;
+  }
+  if (res.S <= 2.5) {
+    alertEl.innerHTML = `<div class="alert ok">🎯 Du bist auf Ziel: Ø ${res.S.toFixed(1).replace('.',',')}. Halte das Niveau — du brauchst keine Verbesserung mehr.</div>`;
+  } else if (res.needed > 0) {
+    alertEl.innerHTML = `<div class="alert warn">Du brauchst noch <strong>${res.needed} Punkte</strong> mehr in E, um auf Ø 2,5 zu kommen. Siehe Hebel-Analyse unten.</div>`;
+  }
+  if (res.apZero) {
+    alertEl.innerHTML += '<div class="alert bad">⚠ Eine AP-Note ist 0 — damit nicht bestanden.</div>';
+  }
+  if (res.apBelow4 > 2) {
+    alertEl.innerHTML += '<div class="alert bad">⚠ Mehr als 2 AP-Noten unter 4 Punkten — nicht bestanden.</div>';
+  }
+
+  // Lever list — for each "slot" with current points < 15, how much would +1 give?
+  // Impact per +1 point on S = -(5/600) = -0.00833 per E-point.
+  // AP slot: +1 Punkt zur AP-Note = +3 E; mean of sAP+mAP, so you need bigger moves; but +1 to sAP alone changes mean by ~2/3, so impact ~2 E; still show AP as bigger lever via "AP-Note +1 → +3 E".
+  //
+  // We build levers per *subject* (combined potential +1), computed as E delta from raising mean by 1.
+
+  const levers = [];
+
+  // AP subjects
+  state.ap.forEach((entry, i) => {
+    const note = apNote(entry);
+    if (note === null) {
+      // not yet entered — leave as an "enter this" lever
+      const apSubj = Object.values(state.subjects).find(s => s.isAP && s.apIdx === i);
+      if (apSubj) {
+        levers.push({
+          name: apSubj.name + ' (AP)',
+          meta: 'Noch keine AP-Note',
+          deltaE: 15 * 3,
+          emphasis: 'ap-missing',
+        });
+      }
+      return;
+    }
+    if (note < 15) {
+      const apSubj = Object.values(state.subjects).find(s => s.isAP && s.apIdx === i);
+      levers.push({
+        name: (apSubj ? apSubj.name : 'AP') + ' — AP-Note',
+        meta: `aktuell ${note} Pkt. · AP-Note +1 → +3 E`,
+        deltaE: 3,
+        emphasis: 'ap',
+      });
+    }
+  });
+
+  // fpA
+  if (res.fpaAny) {
+    const left = 30 - res.fpaSum;
+    if (left > 0) {
+      levers.push({
+        name: 'Fachpraktische Ausbildung',
+        meta: `aktuell ${res.fpaSum} / 30 · +1 Pkt. → +1 E`,
+        deltaE: 1,
+        emphasis: 'normal',
+      });
+    }
+  } else {
+    levers.push({
+      name: 'Fachpraktische Ausbildung',
+      meta: 'noch nicht eingetragen (bis +30 E möglich)',
+      deltaE: 30,
+      emphasis: 'missing',
+    });
+  }
+
+  // Fachreferat
+  if (res.frefVal !== null) {
+    if (res.frefVal < 15) {
+      levers.push({
+        name: 'Fachreferat',
+        meta: `aktuell ${res.frefVal} / 15 · +1 Pkt. → +1 E`,
+        deltaE: 1,
+        emphasis: 'normal',
+      });
+    }
+  } else {
+    levers.push({
+      name: 'Fachreferat',
+      meta: 'noch nicht eingetragen (bis +15 E möglich)',
+      deltaE: 15,
+      emphasis: 'missing',
+    });
+  }
+
+  // HJL-Fächer: for each kept HJL slot where points < 15, +1 Pkt. → +1 E
+  // Compute per-subject "cheapest" improvement (lowest kept HJL in that subject)
+  const bySubj = {};
+  res.keptItems.forEach(it => {
+    if (!bySubj[it.subjectKey]) bySubj[it.subjectKey] = [];
+    bySubj[it.subjectKey].push(it);
+  });
+  for (const key of Object.keys(bySubj)) {
+    const items = bySubj[key].sort((a,b) => a.points - b.points);
+    // lowest kept HJL
+    const lo = items[0];
+    if (lo.points < 15) {
+      // skip if this is an AP subject (we already listed AP lever)
+      const subj = state.subjects[key];
+      if (subj && subj.isAP) continue;
+      levers.push({
+        name: lo.subjectName + ' · ' + lo.slotLabel,
+        meta: `aktuell ${lo.points} Pkt. · +1 Pkt. → +1 E`,
+        deltaE: 1,
+        emphasis: 'normal',
+      });
+    }
+  }
+
+  // Sort by biggest deltaE first
+  levers.sort((a,b) => b.deltaE - a.deltaE);
+  // Keep top 8
+  const top = levers.slice(0, 8);
+
+  const maxDelta = top.length ? top[0].deltaE : 1;
+  leverEl.innerHTML = top.map(l => {
+    const dS = (l.deltaE / 120).toFixed(3).replace('.', ',');
+    const barW = Math.max(6, (l.deltaE / maxDelta) * 100);
+    return `
+      <li>
+        <div class="where">${l.name}<span class="meta">${l.meta}</span></div>
+        <div class="bar"><div style="width:${barW}%"></div></div>
+        <div class="delta">+${l.deltaE} E → −${dS} Schnitt</div>
+      </li>
+    `;
+  }).join('') || '<li style="color:var(--ink-mute);">Keine offenen Hebel — du bist bei 15 Punkten überall.</li>';
+
+  // Plan to 2.5
+  if (res.needed <= 0) {
+    planEl.innerHTML = `
+      <p style="color:var(--ok);font-size:14px;margin:0 0 10px;">Ziel bereits erreicht.</p>
+      <p style="color:var(--ink-dim);font-size:13px;">Puffer: <strong>${res.E - res.targetE} Punkte</strong> über dem 2,5-Minimum. Du kannst bis zu <strong>${res.E - res.targetE} E-Punkte</strong> einbüßen und bist immer noch auf Ziel.</p>
+    `;
+  } else {
+    // Build concrete plan: greedy pick top levers until needed covered
+    let remaining = res.needed;
+    const plan = [];
+    for (const l of levers) {
+      if (remaining <= 0) break;
+      const take = Math.min(l.deltaE, remaining);
+      plan.push({ ...l, take });
+      remaining -= take;
+    }
+    const planLines = plan.map(p => `
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px;">
+        <span>${p.name}</span>
+        <span style="color:var(--gold);font-variant-numeric:tabular-nums;">+${p.take} E</span>
+      </div>
+    `).join('');
+    planEl.innerHTML = `
+      <p style="color:var(--ink-dim);font-size:13px;margin:0 0 12px;">
+        Minimaler Weg zu Ø 2,5 — nutze erst den größten Hebel:
+      </p>
+      ${planLines}
+      ${remaining > 0 ? `<p style="color:var(--bad);margin:12px 0 0;font-size:13px;">⚠ Selbst mit allen Hebeln fehlen noch ${remaining} E-Punkte. Ziel 2,5 mathematisch aktuell nicht erreichbar — trage mehr Noten ein oder prüfe die AP-Planung.</p>` : `<p style="color:var(--ok);margin:12px 0 0;font-size:13px;">✓ Mit diesen Verbesserungen bist du bei Ø 2,5.</p>`}
+    `;
+  }
+}
+
+// Enter key → focus next input
+function onEnterKey(e) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const inputs = Array.from(document.querySelectorAll('input[type="number"], input[type="text"]'));
+  const idx = inputs.indexOf(e.target);
+  if (idx >= 0 && idx < inputs.length - 1) inputs[idx + 1].focus();
+}
+
+// ---- WIRE UP ----
+document.getElementById('cfg-ar').addEventListener('change', e => {
+  state.ar = e.target.value;
+  buildSubjects();
+  save();
+  render();
+});
+document.getElementById('cfg-strike').addEventListener('change', e => {
+  state.strike = e.target.value;
+  save();
+  render();
+});
+document.getElementById('btn-save').addEventListener('click', () => {
+  save();
+  const btn = document.getElementById('btn-save');
+  btn.textContent = '✓ Gespeichert';
+  setTimeout(() => { btn.textContent = 'Speichern'; }, 1500);
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('Alle Eingaben zurücksetzen?')) resetState();
+});
+
+document.getElementById('fpa-1').addEventListener('input', e => { state.fpa.h1 = e.target.value; save(); render(); });
+document.getElementById('fpa-2').addEventListener('input', e => { state.fpa.h2 = e.target.value; save(); render(); });
+document.getElementById('fref').addEventListener('input', e => { state.fref = e.target.value; save(); render(); });
+document.getElementById('fpa-1').addEventListener('keydown', onEnterKey);
+document.getElementById('fpa-2').addEventListener('keydown', onEnterKey);
+document.getElementById('fref').addEventListener('keydown', onEnterKey);
+
+// INIT
+load();
+migrateState();
+buildSubjects();
+document.getElementById('cfg-ar').value = state.ar;
+document.getElementById('cfg-strike').value = state.strike;
+render();
+</script>
+</body>
+</html>
